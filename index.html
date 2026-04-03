@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>แบบสอบถาม — โครงการนี่แหละหัวหน้า</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #f0f4f8;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 15px;
+    color: #202124;
+    min-height: 100vh;
+    padding: 32px 16px 60px;
+  }
+
+  .form-wrap {
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
+  /* Header card */
+  .form-header {
+    background: #fff;
+    border-radius: 8px;
+    border-top: 10px solid #1D9E75;
+    padding: 24px 28px 20px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .form-header h1 {
+    font-size: 26px;
+    font-weight: 600;
+    color: #0F6E56;
+    margin-bottom: 8px;
+    line-height: 1.4;
+  }
+  .form-header .subtitle {
+    font-size: 14px;
+    color: #5f6368;
+    line-height: 1.6;
+  }
+  .required-note {
+    font-size: 13px;
+    color: #d93025;
+    margin-top: 12px;
+  }
+
+  /* Info section card */
+  .info-card {
+    background: #fff;
+    border-radius: 8px;
+    padding: 20px 28px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    border-left: 4px solid #1D9E75;
+  }
+  .info-card h2 {
+    font-size: 14px;
+    font-weight: 600;
+    color: #0F6E56;
+    margin-bottom: 16px;
+  }
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 480px) {
+    .info-grid { grid-template-columns: 1fr; }
+  }
+  .info-field label {
+    display: block;
+    font-size: 13px;
+    color: #3c4043;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .info-field input {
+    width: 100%;
+    border: none;
+    border-bottom: 1px solid #dadce0;
+    padding: 6px 0 8px;
+    font-size: 14px;
+    font-family: 'Sarabun', sans-serif;
+    color: #202124;
+    background: transparent;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .info-field input:focus {
+    border-bottom: 2px solid #1D9E75;
+  }
+
+  /* Question cards */
+  .q-card {
+    background: #fff;
+    border-radius: 8px;
+    padding: 20px 28px 24px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    transition: box-shadow 0.2s;
+  }
+  .q-card:focus-within {
+    box-shadow: 0 1px 8px rgba(29,158,117,0.18);
+    border-left: 3px solid #1D9E75;
+    padding-left: 25px;
+  }
+
+  .q-label {
+    font-size: 15px;
+    font-weight: 500;
+    color: #202124;
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+  .q-label .q-num {
+    display: inline-block;
+    background: #1D9E75;
+    color: white;
+    border-radius: 50%;
+    width: 24px; height: 24px;
+    text-align: center;
+    line-height: 24px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+  .required-star { color: #d93025; margin-left: 3px; }
+
+  /* Radio options */
+  .radio-options { display: flex; flex-direction: column; gap: 4px; }
+  .radio-opt {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .radio-opt:hover { background: #f1f3f4; }
+  .radio-opt input[type="radio"] {
+    accent-color: #1D9E75;
+    width: 18px; height: 18px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .radio-opt span { font-size: 14px; color: #3c4043; }
+
+  /* Checkbox options */
+  .checkbox-options { display: flex; flex-direction: column; gap: 4px; }
+  .check-opt {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .check-opt:hover { background: #f1f3f4; }
+  .check-opt input[type="checkbox"] {
+    accent-color: #1D9E75;
+    width: 18px; height: 18px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .check-opt span { font-size: 14px; color: #3c4043; }
+
+  /* Text area */
+  .long-answer {
+    width: 100%;
+    border: none;
+    border-bottom: 1px solid #dadce0;
+    padding: 8px 0;
+    font-size: 14px;
+    font-family: 'Sarabun', sans-serif;
+    color: #202124;
+    background: transparent;
+    resize: none;
+    outline: none;
+    min-height: 60px;
+    transition: border-color 0.2s;
+    line-height: 1.7;
+  }
+  .long-answer:focus { border-bottom: 2px solid #1D9E75; }
+
+  /* Divider inside card */
+  .q-divider {
+    border: none;
+    border-top: 1px solid #e8eaed;
+    margin: 16px 0;
+  }
+  .q-sub-label {
+    font-size: 13px;
+    color: #5f6368;
+    margin-bottom: 10px;
+    margin-top: 4px;
+  }
+
+  /* Emoji rating */
+  .emoji-scale {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+  .emoji-opt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 14px;
+    border: 1.5px solid #dadce0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    min-width: 68px;
+    font-family: 'Sarabun', sans-serif;
+    background: white;
+  }
+  .emoji-opt:hover { border-color: #1D9E75; background: #f0faf6; }
+  .emoji-opt.selected { border-color: #1D9E75; background: #E1F5EE; }
+  .emoji-opt .emoji { font-size: 22px; }
+  .emoji-opt .emoji-label { font-size: 11px; color: #5f6368; }
+  .emoji-opt.selected .emoji-label { color: #0F6E56; font-weight: 500; }
+
+  /* Follow-up hint */
+  .followup-hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    background: #f8fffe;
+    border-left: 3px solid #9FE1CB;
+    border-radius: 0 6px 6px 0;
+    padding: 8px 12px;
+    margin-bottom: 14px;
+    font-size: 12px;
+    color: #0F6E56;
+  }
+  .followup-hint .icon { flex-shrink: 0; margin-top: 1px; }
+
+  /* Submit button */
+  .submit-area {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-top: 8px;
+  }
+  .btn-submit {
+    background: #1D9E75;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 10px 28px;
+    font-size: 15px;
+    font-family: 'Sarabun', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-submit:hover { background: #0F6E56; }
+  .btn-submit:disabled { background: #9aa0a6; cursor: not-allowed; }
+  .btn-clear {
+    background: none;
+    border: none;
+    color: #1D9E75;
+    font-size: 14px;
+    font-family: 'Sarabun', sans-serif;
+    cursor: pointer;
+    padding: 4px 0;
+  }
+  .btn-clear:hover { text-decoration: underline; }
+
+  /* Success screen */
+  .success-screen {
+    display: none;
+    background: #fff;
+    border-radius: 8px;
+    border-top: 10px solid #1D9E75;
+    padding: 40px 28px;
+    text-align: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .success-icon { font-size: 48px; margin-bottom: 16px; }
+  .success-screen h2 { font-size: 22px; color: #0F6E56; margin-bottom: 8px; }
+  .success-screen p { font-size: 14px; color: #5f6368; line-height: 1.7; }
+  .btn-another {
+    margin-top: 20px;
+    background: none;
+    border: 1.5px solid #1D9E75;
+    color: #1D9E75;
+    border-radius: 4px;
+    padding: 9px 22px;
+    font-size: 14px;
+    font-family: 'Sarabun', sans-serif;
+    cursor: pointer;
+  }
+  .btn-another:hover { background: #E1F5EE; }
+
+  /* Error highlight */
+  .q-card.has-error { border-left: 3px solid #d93025; padding-left: 25px; }
+  .error-msg { font-size: 12px; color: #d93025; margin-top: 8px; display: none; }
+  .q-card.has-error .error-msg { display: block; }
+
+  /* Progress bar */
+  .progress-bar {
+    height: 3px;
+    background: #e8eaed;
+    border-radius: 2px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: #1D9E75;
+    border-radius: 2px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+</style>
+</head>
+<body>
+
+<div class="form-wrap" id="main-form">
+
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+
+  <div class="form-header">
+    <h1>โครงการ "นี่แหละหัวหน้า"</h1>
+    <div class="subtitle">แบบสอบถามสำหรับลูกทีม เพื่อให้หัวหน้าได้เข้าใจทีมของตนเองมากขึ้น<br>ในมุมที่ตัวเลขหรือรายงานไม่เคยบอก</div>
+    <div class="required-note">* จำเป็นต้องตอบ</div>
+  </div>
+
+  <div class="info-card">
+    <h2>ข้อมูลทั่วไป</h2>
+    <div class="info-grid">
+      <div class="info-field">
+        <label>ชื่อ-นามสกุล (ไม่บังคับ)</label>
+        <input type="text" id="name" placeholder="ระบุหรือเว้นว่างได้">
+      </div>
+      <div class="info-field">
+        <label>แผนก / ทีม</label>
+        <input type="text" id="dept" placeholder="ระบุแผนกของคุณ">
+      </div>
+    </div>
+  </div>
+
+  <div class="q-card" id="card-q1">
+    <div class="q-label">
+      <span class="q-num">1</span>
+      อะไรทำให้คุณยังอยู่ที่นี่?<span class="required-star">*</span>
+    </div>
+    <div class="followup-hint">
+      <span class="icon">💬</span>
+      <span>เลือกได้มากกว่า 1 ข้อ และเล่าเพิ่มเติมได้ด้านล่าง</span>
+    </div>
+    <div class="checkbox-options">
+      <label class="check-opt"><input type="checkbox" name="q1" value="เพื่อนร่วมงานดี"><span>เพื่อนร่วมงานดี</span></label>
+      <label class="check-opt"><input type="checkbox" name="q1" value="ค่าตอบแทน / OT เยอะ"><span>ค่าตอบแทน / OT เยอะ</span></label>
+      <label class="check-opt"><input type="checkbox" name="q1" value="ใกล้บ้าน"><span>ใกล้บ้าน</span></label>
+      <label class="check-opt"><input type="checkbox" name="q1" value="โอกาสเติบโต"><span>โอกาสเติบโต</span></label>
+      <label class="check-opt"><input type="checkbox" name="q1" value="ความคุ้นเคยกับงาน"><span>ความคุ้นเคยกับงาน</span></label>
+      <label class="check-opt"><input type="checkbox" name="q1" value="ยังไม่รู้จะไปทำอะไร"><span>ยังไม่รู้จะไปทำอะไร</span></label>
+      <label class="check-opt"><input type="checkbox" name="q1" value="อื่นๆ"><span>อื่นๆ (ระบุด้านล่าง)</span></label>
+    </div>
+    <hr class="q-divider">
+    <div class="q-sub-label">เล่าเพิ่มเติม (ไม่บังคับ)</div>
+    <textarea class="long-answer" id="q1-detail" placeholder="อธิบายในแบบที่คุณอยากบอก..." rows="3"></textarea>
+    <div class="error-msg">กรุณาเลือกอย่างน้อย 1 ข้อ</div>
+  </div>
+
+  <div class="q-card" id="card-q2">
+    <div class="q-label">
+      <span class="q-num">2</span>
+      ถ้ามีโอกาสเปลี่ยนงาน คุณจะเปลี่ยนไหม?<span class="required-star">*</span>
+    </div>
+    <div class="radio-options">
+      <label class="radio-opt"><input type="radio" name="q2" value="ใช่ จะเปลี่ยน"><span>ใช่ จะเปลี่ยน</span></label>
+      <label class="radio-opt"><input type="radio" name="q2" value="ไม่ จะไม่เปลี่ยน"><span>ไม่ จะไม่เปลี่ยน</span></label>
+      <label class="radio-opt"><input type="radio" name="q2" value="ยังไม่แน่ใจ"><span>ยังไม่แน่ใจ</span></label>
+    </div>
+    <hr class="q-divider">
+    <div class="q-sub-label">เพราะอะไร? (ไม่บังคับ)</div>
+    <textarea class="long-answer" id="q2-detail" placeholder="บอกเหตุผลของคุณได้เลย..." rows="3"></textarea>
+    <div class="error-msg">กรุณาเลือก 1 ข้อ</div>
+  </div>
+
+  <div class="q-card" id="card-q3">
+    <div class="q-label">
+      <span class="q-num">3</span>
+      ถ้าจะทำให้ที่นี่ดีขึ้น 1 อย่าง เราควรทำอะไร?<span class="required-star">*</span>
+    </div>
+    <div class="followup-hint">
+      <span class="icon">💡</span>
+      <span>ไม่มีคำตอบถูกหรือผิด — บอกตรงๆ ได้เลย</span>
+    </div>
+    <textarea class="long-answer" id="q3" placeholder="เช่น ปรับเวลาพัก, สื่อสารมากขึ้น, ปรับ OT..." rows="4"></textarea>
+    <div class="error-msg">กรุณาระบุ 1 อย่าง</div>
+  </div>
+
+  <div class="q-card" id="card-q4">
+    <div class="q-label">
+      <span class="q-num">4</span>
+      คุณรู้สึกว่ากฎระเบียบของทีม/โรงงาน ชัดเจนและเหมาะสมไหม?<span class="required-star">*</span>
+    </div>
+    <div class="radio-options">
+      <label class="radio-opt"><input type="radio" name="q4" value="ชัดเจนและเหมาะสมดีแล้ว"><span>ชัดเจนและเหมาะสมดีแล้ว</span></label>
+      <label class="radio-opt"><input type="radio" name="q4" value="ค่อนข้างชัดเจน แต่มีบางส่วนที่ควรปรับ"><span>ค่อนข้างชัดเจน แต่มีบางส่วนที่ควรปรับ</span></label>
+      <label class="radio-opt"><input type="radio" name="q4" value="ยังไม่ชัดเจน หรือไม่เหมาะสม"><span>ยังไม่ชัดเจน หรือไม่เหมาะสม</span></label>
+    </div>
+    <hr class="q-divider">
+    <div class="q-sub-label">ข้อที่ไม่เข้าใจ หรือคิดว่าสามารถปรับปรุงได้ (ไม่บังคับ)</div>
+    <textarea class="long-answer" id="q4-detail" placeholder="ระบุข้อที่ต้องการให้ปรับปรุง..." rows="3"></textarea>
+    <div class="error-msg">กรุณาเลือก 1 ข้อ</div>
+  </div>
+
+  <div class="q-card" id="card-q5">
+    <div class="q-label">
+      <span class="q-num">5</span>
+      การทำงานกับหัวหน้าปัจจุบัน คุณรู้สึกอย่างไร?<span class="required-star">*</span>
+    </div>
+    <div class="emoji-scale" id="emoji-scale">
+      <button type="button" class="emoji-opt" onclick="selectEmoji(this, 'ดีมาก')">
+        <span class="emoji">😊</span><span class="emoji-label">ดีมาก</span>
+      </button>
+      <button type="button" class="emoji-opt" onclick="selectEmoji(this, 'พอใช้')">
+        <span class="emoji">🙂</span><span class="emoji-label">พอใช้</span>
+      </button>
+      <button type="button" class="emoji-opt" onclick="selectEmoji(this, 'เฉยๆ')">
+        <span class="emoji">😐</span><span class="emoji-label">เฉยๆ</span>
+      </button>
+      <button type="button" class="emoji-opt" onclick="selectEmoji(this, 'ไม่ค่อยดี')">
+        <span class="emoji">😟</span><span class="emoji-label">ไม่ค่อยดี</span>
+      </button>
+      <button type="button" class="emoji-opt" onclick="selectEmoji(this, 'แย่มาก')">
+        <span class="emoji">😞</span><span class="emoji-label">แย่มาก</span>
+      </button>
+    </div>
+    <input type="hidden" id="q5-val" value="">
+    <hr class="q-divider">
+    <div class="q-sub-label">อยากเล่าเพิ่มเติมไหม? (ไม่บังคับ)</div>
+    <textarea class="long-answer" id="q5-detail" placeholder="เล่าประสบการณ์หรือความรู้สึกของคุณ..." rows="3"></textarea>
+    <div class="error-msg">กรุณาเลือกความรู้สึกของคุณ</div>
+  </div>
+
+  <div class="q-card">
+    <div class="submit-area">
+      <button class="btn-submit" id="btn-submit" onclick="submitForm()">ส่งคำตอบ</button>
+      <button class="btn-clear" onclick="clearForm()">ล้างคำตอบทั้งหมด</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="form-wrap">
+  <div class="success-screen" id="success-screen">
+    <div class="success-icon">✅</div>
+    <h2>ขอบคุณสำหรับคำตอบของคุณ!</h2>
+    <p>ข้อมูลของคุณมีคุณค่ามากสำหรับการพัฒนาทีมและองค์กร<br>
+    หัวหน้าจะนำไปใช้เพื่อดูแลทีมได้ดีขึ้น 💚</p>
+    <button class="btn-another" onclick="resetForm()">ส่งคำตอบอีกครั้ง</button>
+  </div>
+</div>
+
+<script>
+  // ==========================================
+  // 👇 วาง URL ของ Google Web App ของคุณที่นี่ 👇
+  // ==========================================
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzlb8VX73NHTwoPUF-U5T6Mc6EOlxZBDJFN2IUC2h7YN4_sk7EvGaaI0MKFHTCe1AvLNA/exec';
+
+  function selectEmoji(el, val) {
+    document.querySelectorAll('.emoji-opt').forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('q5-val').value = val;
+    updateProgress();
+  }
+
+  function updateProgress() {
+    let filled = 0;
+    const total = 5;
+    const q1 = document.querySelectorAll('input[name="q1"]:checked').length > 0;
+    const q2 = document.querySelector('input[name="q2"]:checked');
+    const q3 = document.getElementById('q3').value.trim();
+    const q4 = document.querySelector('input[name="q4"]:checked');
+    const q5 = document.getElementById('q5-val').value;
+    if (q1) filled++;
+    if (q2) filled++;
+    if (q3) filled++;
+    if (q4) filled++;
+    if (q5) filled++;
+    document.getElementById('progress-fill').style.width = (filled / total * 100) + '%';
+  }
+
+  document.querySelectorAll('input[name="q1"], input[name="q2"], input[name="q4"]').forEach(el => {
+    el.addEventListener('change', updateProgress);
+  });
+  document.getElementById('q3').addEventListener('input', updateProgress);
+
+  function submitForm() {
+    let valid = true;
+
+    // เช็คข้อ 1
+    const q1checked = document.querySelectorAll('input[name="q1"]:checked').length > 0;
+    const card1 = document.getElementById('card-q1');
+    card1.classList.toggle('has-error', !q1checked);
+    if (!q1checked) valid = false;
+
+    // เช็คข้อ 2
+    const q2checked = document.querySelector('input[name="q2"]:checked');
+    const card2 = document.getElementById('card-q2');
+    card2.classList.toggle('has-error', !q2checked);
+    if (!q2checked) valid = false;
+
+    // เช็คข้อ 3
+    const q3val = document.getElementById('q3').value.trim();
+    const card3 = document.getElementById('card-q3');
+    card3.classList.toggle('has-error', !q3val);
+    if (!q3val) valid = false;
+
+    // เช็คข้อ 4
+    const q4checked = document.querySelector('input[name="q4"]:checked');
+    const card4 = document.getElementById('card-q4');
+    card4.classList.toggle('has-error', !q4checked);
+    if (!q4checked) valid = false;
+
+    // เช็คข้อ 5
+    const q5val = document.getElementById('q5-val').value;
+    const card5 = document.getElementById('card-q5');
+    card5.classList.toggle('has-error', !q5val);
+    if (!q5val) valid = false;
+
+    if (!valid) {
+      const firstError = document.querySelector('.q-card.has-error');
+      if (firstError) firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    // -----------------------------------------------------
+    // รวบรวมข้อมูลเตรียมส่ง
+    // -----------------------------------------------------
+    const submitBtn = document.getElementById('btn-submit');
+    submitBtn.innerText = 'กำลังส่งข้อมูล...';
+    submitBtn.disabled = true;
+
+    // ประมวลผลข้อ 1 (Checkboxes)
+    const q1Selected = Array.from(document.querySelectorAll('input[name="q1"]:checked')).map(el => el.value);
+    const q1Detail = document.getElementById('q1-detail').value.trim();
+    const q1Final = q1Selected.join(', ') + (q1Detail ? ` (เพิ่มเติม: ${q1Detail})` : '');
+
+    // ประมวลผลข้อ 2 (Radio)
+    const q2Val = document.querySelector('input[name="q2"]:checked').value;
+    const q2Detail = document.getElementById('q2-detail').value.trim();
+    const q2Final = q2Val + (q2Detail ? ` (เหตุผล: ${q2Detail})` : '');
+
+    // ประมวลผลข้อ 4 (Radio)
+    const q4Val = document.querySelector('input[name="q4"]:checked').value;
+    const q4Detail = document.getElementById('q4-detail').value.trim();
+    const q4Final = q4Val + (q4Detail ? ` (ปรับปรุง: ${q4Detail})` : '');
+
+    // ประมวลผลข้อ 5 (Emoji)
+    const q5Detail = document.getElementById('q5-detail').value.trim();
+    const q5Final = q5val + (q5Detail ? ` (เพิ่มเติม: ${q5Detail})` : '');
+
+    const payload = {
+      name: document.getElementById('name').value.trim() || 'ไม่ประสงค์ออกนาม',
+      dept: document.getElementById('dept').value.trim() || 'ไม่ระบุ',
+      q1: q1Final,
+      q2: q2Final,
+      q3: q3val,
+      q4: q4Final,
+      q5: q5Final
+    };
+
+    // ส่งข้อมูลไปที่ Google Sheets
+    fetch(SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    })
+    .then(response => response.json())
+    .then(data => {
+      // เมื่อสำเร็จให้แสดงหน้าขอบคุณ
+      document.getElementById('progress-fill').style.width = '100%';
+      document.getElementById('main-form').style.display = 'none';
+      document.getElementById('success-screen').style.display = 'block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      
+      // คืนค่าปุ่ม
+      submitBtn.innerText = 'ส่งคำตอบ';
+      submitBtn.disabled = false;
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      alert('เกิดข้อผิดพลาดในการส่งข้อมูล กรุณาลองใหม่อีกครั้ง');
+      submitBtn.innerText = 'ส่งคำตอบ';
+      submitBtn.disabled = false;
+    });
+  }
+
+  function clearForm() {
+    if (!confirm('ล้างคำตอบทั้งหมดใช่ไหม?')) return;
+    document.querySelectorAll('input[type="radio"], input[type="checkbox"]').forEach(el => el.checked = false);
+    document.querySelectorAll('textarea, input[type="text"]').forEach(el => el.value = '');
+    document.querySelectorAll('.emoji-opt').forEach(b => b.classList.remove('selected'));
+    document.getElementById('q5-val').value = '';
+    document.querySelectorAll('.q-card').forEach(c => c.classList.remove('has-error'));
+    document.getElementById('progress-fill').style.width = '0%';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function resetForm() {
+    clearForm();
+    document.getElementById('main-form').style.display = 'block';
+    document.getElementById('success-screen').style.display = 'none';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+</body>
+</html>
