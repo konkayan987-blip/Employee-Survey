@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WASTE & NCP Interactive Dashboard</title>
+    
+    <!-- Tailwind CSS for Modern UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js for Interactive Charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Chart.js DataLabels Plugin -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+    
+    <!-- PapaParse for parsing CSV files -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    
+    <!-- SheetJS for parsing Excel files directly -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <!-- html2canvas for Screenshot -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Prompt', sans-serif; background-color: #f3f4f6; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 1rem;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s ease;
+        }
+        
+        /* เพิ่มเอฟเฟกต์กระเด้ง (Bounce) เมื่อเอาเมาส์ชี้กล่องกราฟ */
+        .bounce-hover:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            z-index: 10;
+        }
+
+        .chart-container { position: relative; height: 300px; width: 100%; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+
+        /* Drag over effect */
+        .drag-over {
+            border-color: #4f46e5 !important;
+            background-color: #e0e7ff !important;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- Navbar -->
+    <nav class="bg-indigo-600 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-chart-pie text-2xl"></i>
+                    <span class="font-bold text-xl tracking-wide hidden sm:block">WASTE & NCP Dashboard</span>
+                    <span class="font-bold text-xl tracking-wide sm:hidden">Dashboard</span>
+                </div>
+                
+                <div class="flex items-center gap-4">
+                    <div class="hidden md:block text-sm bg-indigo-500 px-3 py-1 rounded-full border border-indigo-400">
+                        <i class="fa-solid fa-weight-hanging mr-1"></i> น้ำหนัก (Net Weight)
+                    </div>
+                    <!-- ปุ่มแคปเจอร์รูป -->
+                    <button onclick="captureDashboard()" id="navCaptureBtn" class="hidden bg-emerald-500 text-white hover:bg-emerald-600 font-semibold py-1.5 px-4 rounded-lg shadow transition-colors text-sm flex items-center">
+                        <i class="fa-solid fa-camera mr-2"></i> แคปรูป
+                    </button>
+                    <!-- ปุ่มอัปเดตข้อมูลบน Navbar -->
+                    <button onclick="document.getElementById('fileInput').click()" id="navUpdateBtn" class="hidden bg-white text-indigo-600 hover:bg-gray-100 font-semibold py-1.5 px-4 rounded-lg shadow transition-colors text-sm flex items-center">
+                        <i class="fa-solid fa-cloud-arrow-up mr-2"></i> อัปเดตข้อมูล
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Upload Section (รองรับทั้งลากวางและคลิก) -->
+        <div id="uploadSection" class="glass-card p-10 mb-8 text-center border-2 border-dashed border-indigo-300 hover:border-indigo-500 transition-colors cursor-pointer" 
+             onclick="document.getElementById('fileInput').click()"
+             ondragover="handleDragOver(event)"
+             ondragleave="handleDragLeave(event)"
+             ondrop="handleDrop(event)">
+            <input type="file" id="fileInput" multiple accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" class="hidden" onchange="handleFileSelect(event)">
+            
+            <i class="fa-solid fa-file-excel text-6xl text-indigo-400 mb-4"></i>
+            <h2 class="text-3xl font-bold mb-3 text-gray-700">อัปโหลดไฟล์ Excel / CSV</h2>
+            <p class="text-gray-500 mb-6 text-lg">คลิกที่นี่ หรือลากไฟล์ .xlsx, .csv มาวางเพื่อแสดงผล Dashboard</p>
+            <div class="flex justify-center gap-4 text-sm text-gray-400 mb-6">
+                <span class="bg-gray-100 px-3 py-1 rounded-full"><i class="fa-solid fa-check text-green-500 mr-1"></i> รองรับ Excel (.xlsx)</span>
+                <span class="bg-gray-100 px-3 py-1 rounded-full"><i class="fa-solid fa-check text-green-500 mr-1"></i> รองรับ CSV</span>
+            </div>
+            <button class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-3 px-8 rounded-xl transition-colors shadow-lg text-lg">
+                เลือกไฟล์เพื่อเริ่มต้น
+            </button>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div id="loading" class="hidden flex flex-col justify-center items-center py-20">
+            <i class="fa-solid fa-circle-notch fa-spin text-5xl text-indigo-600 mb-4"></i>
+            <span class="text-2xl font-semibold text-gray-700" id="loadingText">กำลังอ่านไฟล์...</span>
+            <p class="text-gray-500 mt-2">อาจใช้เวลาสักครู่หากไฟล์มีขนาดใหญ่</p>
+        </div>
+
+        <!-- Dashboard Content (Hidden initially) -->
+        <div id="dashboardContent" class="hidden">
+            
+            <!-- Filters -->
+            <div class="glass-card p-5 mb-6 flex flex-col md:flex-row gap-4 items-end justify-between bg-white border-t-4 border-t-indigo-500">
+                <div class="flex flex-wrap gap-4 w-full md:w-auto">
+                    <!-- Date Range Filter -->
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">ตั้งแต่วันที่</label>
+                        <input type="date" id="startDate" class="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">ถึงวันที่</label>
+                        <input type="date" id="endDate" class="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <!-- Month Filter -->
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">เลือกเดือนแบบด่วน</label>
+                        <select id="monthSelect" class="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="all">แสดงทั้งหมด</option>
+                            <option value="01">มกราคม</option>
+                            <option value="02">กุมภาพันธ์</option>
+                            <option value="03">มีนาคม</option>
+                            <option value="04">เมษายน</option>
+                            <option value="05">พฤษภาคม</option>
+                            <option value="06">มิถุนายน</option>
+                            <option value="07">กรกฎาคม</option>
+                            <option value="08">สิงหาคม</option>
+                            <option value="09">กันยายน</option>
+                            <option value="10">ตุลาคม</option>
+                            <option value="11">พฤศจิกายน</option>
+                            <option value="12">ธันวาคม</option>
+                        </select>
+                    </div>
+                    <!-- Week Filter (New) -->
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">เลือกสัปดาห์ (Week)</label>
+                        <select id="weekSelect" class="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[130px]">
+                            <option value="all">ทุกสัปดาห์</option>
+                        </select>
+                    </div>
+                    <!-- Machine Filter -->
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">เลือกเครื่องจักร</label>
+                        <select id="machineSelect" class="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[150px]">
+                            <option value="all">ทุกเครื่องจักร</option>
+                        </select>
+                    </div>
+                    <!-- Speed Filter -->
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">ความเร็ว (Speed)</label>
+                        <select id="speedSelect" class="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[150px]">
+                            <option value="all">ทั้งหมด</option>
+                            <option value="gt100">มากกว่า 100</option>
+                            <option value="lte100">100 หรือต่ำกว่า</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex gap-2 w-full md:w-auto mt-4 md:mt-0">
+                    <button onclick="applyFilters()" class="w-full md:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 px-6 rounded-md shadow flex items-center justify-center transition">
+                        <i class="fa-solid fa-filter mr-2"></i> กรองข้อมูล
+                    </button>
+                    <button onclick="resetFilters()" class="w-full md:w-auto bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium py-2 px-6 rounded-md shadow flex items-center justify-center transition">
+                        <i class="fa-solid fa-rotate-right mr-2"></i> ล้างตัวกรอง
+                    </button>
+                    <!-- Toggle Labels Button -->
+                    <button onclick="toggleDataLabels()" id="toggleLabelsBtn" class="w-full md:w-auto bg-teal-500 hover:bg-teal-600 text-white font-medium py-2 px-6 rounded-md shadow flex items-center justify-center transition">
+                        <i class="fa-solid fa-eye mr-2" id="toggleLabelsIcon"></i> <span id="toggleLabelsText">แสดงตัวเลข</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                <div class="glass-card bounce-hover p-6 border-l-4 border-indigo-500 flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-1">น้ำหนักรวมทั้งหมด (Net Weight)</p>
+                        <p class="text-3xl font-bold text-gray-800" id="kpiTotalWeight">0.00</p>
+                    </div>
+                    <div class="rounded-full bg-indigo-100 p-4 transform transition-transform duration-300 hover:scale-125 hover:rotate-12 cursor-pointer">
+                        <i class="fa-solid fa-weight-scale text-3xl text-indigo-600"></i>
+                    </div>
+                </div>
+                <div class="glass-card bounce-hover p-6 border-l-4 border-red-500 flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-1">จำนวนครั้งที่พบ (Records)</p>
+                        <p class="text-3xl font-bold text-gray-800" id="kpiTotalRecords">0</p>
+                    </div>
+                    <div class="rounded-full bg-red-100 p-4 transform transition-transform duration-300 hover:scale-125 hover:-rotate-12 cursor-pointer">
+                        <i class="fa-solid fa-triangle-exclamation text-3xl text-red-600"></i>
+                    </div>
+                </div>
+                <div class="glass-card bounce-hover p-6 border-l-4 border-green-500 flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-1">เครื่องจักรที่มีปัญหาสูงสุด</p>
+                        <p class="text-2xl font-bold text-gray-800 truncate w-40" id="kpiTopMachine">-</p>
+                    </div>
+                    <div class="rounded-full bg-green-100 p-4 transform transition-transform duration-300 hover:scale-125 hover:rotate-12 cursor-pointer">
+                        <i class="fa-solid fa-industry text-3xl text-green-600"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <!-- Line Chart -->
+                <div class="glass-card bounce-hover p-5 col-span-1 lg:col-span-2">
+                    <h3 class="text-lg font-bold text-gray-700 mb-4 flex items-center"><i class="fa-solid fa-chart-area mr-2 text-indigo-500 transform transition-transform duration-300 hover:-translate-y-1 cursor-pointer"></i>แนวโน้มน้ำหนัก (Net Weight) รายวัน</h3>
+                    <div class="chart-container" style="height: 350px;">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Doughnut Chart -->
+                <div class="glass-card bounce-hover p-5">
+                    <h3 class="text-lg font-bold text-gray-700 mb-4 flex items-center"><i class="fa-solid fa-gears mr-2 text-indigo-500 transform transition-transform duration-300 hover:rotate-90 cursor-pointer"></i>สัดส่วนน้ำหนัก แยกตามเครื่องจักร (Machine)</h3>
+                    <div class="chart-container">
+                        <canvas id="machineChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Horizontal Bar Chart -->
+                <div class="glass-card bounce-hover p-5">
+                    <h3 class="text-lg font-bold text-gray-700 mb-4 flex items-center"><i class="fa-solid fa-clipboard-question mr-2 text-indigo-500 transform transition-transform duration-300 hover:-translate-y-1 cursor-pointer"></i>Top 10 สาเหตุ (Reason Description)</h3>
+                    <div class="chart-container">
+                        <canvas id="reasonChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Bar Chart: Customer (Percentages) -->
+                <div class="glass-card bounce-hover p-5 col-span-1 lg:col-span-2">
+                    <h3 class="text-lg font-bold text-gray-700 mb-4 flex items-center"><i class="fa-solid fa-users mr-2 text-indigo-500 transform transition-transform duration-300 hover:scale-110 cursor-pointer"></i>Top 15 ลูกค้า (% เปอร์เซ็นต์น้ำหนัก NCP สูงสุด)</h3>
+                    <div class="chart-container">
+                        <canvas id="customerChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Horizontal Bar Chart: Station -->
+                <div class="glass-card bounce-hover p-5">
+                    <h3 class="text-lg font-bold text-gray-700 mb-4 flex items-center"><i class="fa-solid fa-building mr-2 text-indigo-500 transform transition-transform duration-300 hover:-translate-y-1 cursor-pointer"></i>น้ำหนักของเสียแต่ละ Station</h3>
+                    <div class="chart-container">
+                        <canvas id="stationChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Bar Chart: MC Unit -->
+                <div class="glass-card bounce-hover p-5">
+                    <h3 class="text-lg font-bold text-gray-700 mb-4 flex items-center"><i class="fa-solid fa-microchip mr-2 text-indigo-500 transform transition-transform duration-300 hover:rotate-12 cursor-pointer"></i>น้ำหนักของเสียแต่ละ MC Unit</h3>
+                    <div class="chart-container">
+                        <canvas id="mcUnitChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Line Chart: Speed Trend -->
+                <div class="glass-card bounce-hover p-5">
+                    <h3 class="text-lg font-bold text-gray-700 mb-4 flex items-center"><i class="fa-solid fa-gauge-high mr-2 text-emerald-500 transform transition-transform duration-300 hover:-translate-y-1 cursor-pointer"></i>แนวโน้มความเร็วเฉลี่ย (AVG Speed) รายวัน</h3>
+                    <div class="chart-container">
+                        <canvas id="speedTrendChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Doughnut Chart: Speed -->
+                <div class="glass-card bounce-hover p-5">
+                    <h3 class="text-lg font-bold text-gray-700 mb-4 flex items-center"><i class="fa-solid fa-gauge-high mr-2 text-indigo-500 transform transition-transform duration-300 hover:rotate-45 cursor-pointer"></i>จำนวนรายการ แยกตามความเร็ว (Speed)</h3>
+                    <div class="chart-container">
+                        <canvas id="speedChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Table PDR Top 10 -->
+                <div class="glass-card bounce-hover p-5 col-span-1 lg:col-span-2 overflow-hidden">
+                    <h3 class="text-lg font-bold text-gray-700 mb-4 flex items-center"><i class="fa-solid fa-table-list mr-2 text-indigo-500 transform transition-transform duration-300 hover:-translate-y-1 cursor-pointer"></i>ตาราง PDR (รายชื่อลูกค้าที่มีเปอร์เซ็นต์น้ำหนัก NCP สูงสุด Top 10)</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[600px]">
+                            <thead>
+                                <tr class="bg-indigo-50 text-indigo-800 border-b-2 border-indigo-200">
+                                    <th class="py-3 px-4 font-semibold text-center w-16">อันดับ</th>
+                                    <th class="py-3 px-4 font-semibold">เลขที่เอกสาร (PDR)</th>
+                                    <th class="py-3 px-4 font-semibold">ชื่อลูกค้า (Customer)</th>
+                                    <th class="py-3 px-4 font-semibold">สาเหตุหลัก (Main Reason)</th>
+                                    <th class="py-3 px-4 font-semibold text-right">น้ำหนักเสีย (Net Weight)</th>
+                                    <th class="py-3 px-4 font-semibold text-right">% จากทั้งหมด</th>
+                                </tr>
+                            </thead>
+                            <tbody id="top10PDRBody" class="text-gray-700">
+                                <!-- Data rows go here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Register ChartDataLabels plugin globally
+        Chart.register(ChartDataLabels);
+
+        // Global State
+        let allData = [];
+        let filteredData = [];
+        let charts = {};
+        let isShowDataLabels = false;
+
+        // Toggle Data Labels Function
+        function toggleDataLabels() {
+            isShowDataLabels = !isShowDataLabels;
+            const btn = document.getElementById('toggleLabelsBtn');
+            const icon = document.getElementById('toggleLabelsIcon');
+            const text = document.getElementById('toggleLabelsText');
+            
+            if (isShowDataLabels) {
+                btn.classList.replace('bg-teal-500', 'bg-orange-500');
+                btn.classList.replace('hover:bg-teal-600', 'hover:bg-orange-600');
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+                text.innerText = 'ซ่อนตัวเลข';
+            } else {
+                btn.classList.replace('bg-orange-500', 'bg-teal-500');
+                btn.classList.replace('hover:bg-orange-600', 'hover:bg-teal-600');
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+                text.innerText = 'แสดงตัวเลข';
+            }
+            updateDashboard();
+        }
+
+        // Drag and Drop Handlers
+        function handleDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+        function handleDragLeave(e) { e.preventDefault(); e.currentTarget.classList.remove('drag-over'); }
+        function handleDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                document.getElementById('fileInput').files = e.dataTransfer.files;
+                processFiles(e.dataTransfer.files);
+            }
+        }
+        function handleFileSelect(event) {
+            if (event.target.files.length > 0) {
+                processFiles(event.target.files);
+            }
+        }
+
+        // Parse Date Function
+        function parseDateString(val) {
+            if (!val) return null;
+            if (val instanceof Date) {
+                return isNaN(val.getTime()) ? null : val;
+            }
+            const num = parseFloat(val);
+            if (!isNaN(num) && num > 10000 && num < 60000) {
+                return new Date(Math.round((num - 25569) * 86400 * 1000));
+            }
+            if (typeof val === 'string') {
+                const parts = val.split(' ')[0].split('-');
+                if(parts.length === 3) {
+                    return new Date(parts[0], parseInt(parts[1]) - 1, parts[2]);
+                }
+                const parsed = new Date(val);
+                if (!isNaN(parsed.getTime())) return parsed;
+            }
+            return null;
+        }
+
+        function formatDateForInput(dateObj) {
+            if (!dateObj || isNaN(dateObj)) return '';
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        // ฟังก์ชันคำนวณเลขสัปดาห์แบบ ISO Week
+        function getISOWeekString(date) {
+            const target = new Date(date.valueOf());
+            const dayNr = (date.getDay() + 6) % 7;
+            target.setDate(target.getDate() - dayNr + 3);
+            const firstThursday = target.valueOf();
+            target.setMonth(0, 1);
+            if (target.getDay() !== 4) {
+                target.setMonth(0, 1 + ((4 - target.getDay()) + 7) % 7);
+            }
+            const weekNumber = 1 + Math.ceil((firstThursday - target) / 604800000);
+            return `${target.getFullYear()}-W${String(weekNumber).padStart(2, '0')}`;
+        }
+
+        function formatNumber(num) {
+            return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        // Linear Regression สำหรับหาเส้นแนวโน้ม (Trend line)
+        function calculateTrendLine(dataPoints) {
+            let n = dataPoints.length;
+            if (n <= 1) return [...dataPoints];
+            let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+            for (let i = 0; i < n; i++) {
+                sumX += i;
+                sumY += dataPoints[i];
+                sumXY += i * dataPoints[i];
+                sumXX += i * i;
+            }
+            let slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);
+            let intercept = (sumY - slope * sumX) / n;
+            return dataPoints.map((_, i) => slope * i + intercept);
+        }
+
+        // --- 1. File Upload & Processing ---
+        async function processFiles(files) {
+            document.getElementById('uploadSection').style.display = 'none';
+            document.getElementById('dashboardContent').classList.add('hidden');
+            document.getElementById('navUpdateBtn').classList.add('hidden');
+            document.getElementById('navCaptureBtn').classList.add('hidden');
+            
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('loadingText').innerText = `กำลังประมวลผลไฟล์ทั้งหมด ${files.length} ไฟล์...`;
+
+            let combinedData = [];
+
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                document.getElementById('loadingText').innerText = `กำลังอ่านไฟล์ (${i + 1}/${files.length}): ${file.name}`;
+                try {
+                    const data = await readFile(file);
+                    combinedData = combinedData.concat(data);
+                } catch(e) {
+                    console.error("Error reading file:", file.name, e);
+                }
+            }
+
+            processRawData(combinedData);
+            document.getElementById('fileInput').value = ''; 
+        }
+
+        function readFile(file) {
+            return new Promise((resolve, reject) => {
+                const extension = file.name.split('.').pop().toLowerCase();
+                if (extension === 'csv') {
+                    Papa.parse(file, {
+                        header: true,
+                        skipEmptyLines: true,
+                        complete: function(results) { resolve(results.data); },
+                        error: reject
+                    });
+                } else {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        try {
+                            const data = e.target.result;
+                            const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+                            let resultData = [];
+                            workbook.SheetNames.forEach(sheetName => {
+                                const sheetData = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { raw: true });
+                                resultData = resultData.concat(sheetData);
+                            });
+                            resolve(resultData);
+                        } catch (err) {
+                            reject(err);
+                        }
+                    };
+                    reader.onerror = reject;
+                    reader.readAsArrayBuffer(file);
+                }
+            });
+        }
+
+        // --- 2. Data Cleaning & Preparation ---
+        function processRawData(data) {
+            document.getElementById('loadingText').innerText = "กำลังคำนวณและสร้างกราฟ...";
+            allData = [];
+            
+            data.forEach(row => {
+                const getVal = (...keys) => {
+                    for (let key of keys) {
+                        const foundKey = Object.keys(row).find(k => k.trim().toLowerCase() === key.toLowerCase());
+                        if (foundKey && row[foundKey] !== undefined && row[foundKey] !== null) return row[foundKey];
+                    }
+                    return null;
+                };
+
+                const rawDate = getVal('date', 'start', 'คอลัมน์1', 'column1');
+                const parsedDateObj = parseDateString(rawDate);
+                
+                const rawWeight = getVal('net weight', 'netweight', 'น้ำหนักสุทธิ');
+                const netWeightStr = String(rawWeight || '0').replace(/,/g, '');
+                const netWeight = parseFloat(netWeightStr);
+
+                if (parsedDateObj && !isNaN(parsedDateObj.getTime()) && !isNaN(netWeight)) {
+                    allData.push({
+                        dateObj: parsedDateObj,
+                        dateStr: formatDateForInput(parsedDateObj),
+                        monthStr: String(parsedDateObj.getMonth() + 1).padStart(2, '0'),
+                        yearStr: String(parsedDateObj.getFullYear()),
+                        weekStr: getISOWeekString(parsedDateObj), // เพิ่มข้อมูลสัปดาห์
+                        netWeight: netWeight,
+                        machine: getVal('machine', 'เครื่องจักร') || 'ไม่ระบุ',
+                        reason: getVal('reason description', 'reason', 'สาเหตุ') || 'ไม่ระบุ',
+                        customer: getVal('customer', 'ลูกค้า') || 'ไม่ระบุ',
+                        station: getVal('station', 'สถานี') || 'ไม่ระบุ',
+                        mcUnit: getVal('mc unit', 'mc_unit') || 'ไม่ระบุ',
+                        pdr: getVal('pdr', 'order no', 'เลขที่เอกสาร') || 'ไม่ระบุ',
+                        speed: parseFloat(getVal('avg speed (m/min)', 'avg speed', 'speed', 'ความเร็ว')) || 0
+                    });
+                }
+            });
+
+            allData.sort((a, b) => a.dateObj - b.dateObj);
+
+            // Populate Machine Select
+            const uniqueMachines = [...new Set(allData.map(item => item.machine))].sort();
+            const machineSelect = document.getElementById('machineSelect');
+            machineSelect.innerHTML = '<option value="all">ทุกเครื่องจักร</option>';
+            uniqueMachines.forEach(machine => {
+                const option = document.createElement('option');
+                option.value = machine;
+                option.textContent = machine;
+                machineSelect.appendChild(option);
+            });
+
+            // Populate Week Select (ตามสัปดาห์ที่มีอยู่ในข้อมูล)
+            const uniqueWeeks = [...new Set(allData.map(item => item.weekStr))].sort();
+            const weekSelect = document.getElementById('weekSelect');
+            weekSelect.innerHTML = '<option value="all">ทุกสัปดาห์</option>';
+            uniqueWeeks.forEach(week => {
+                if(week) {
+                    const parts = week.split('-W');
+                    if(parts.length === 2) {
+                        const option = document.createElement('option');
+                        option.value = week;
+                        option.textContent = `Week ${parts[1]} (${parts[0]})`;
+                        weekSelect.appendChild(option);
+                    }
+                }
+            });
+
+            if(allData.length > 0) {
+                document.getElementById('startDate').value = allData[0].dateStr;
+                document.getElementById('endDate').value = allData[allData.length - 1].dateStr;
+            }
+
+            filteredData = [...allData];
+
+            setTimeout(() => {
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('dashboardContent').classList.remove('hidden');
+                document.getElementById('navUpdateBtn').classList.remove('hidden');
+                document.getElementById('navCaptureBtn').classList.remove('hidden');
+                updateDashboard();
+            }, 300);
+        }
+
+        // --- 3. Filtering Logic ---
+        function applyFilters() {
+            const startDateStr = document.getElementById('startDate').value;
+            const endDateStr = document.getElementById('endDate').value;
+            const monthVal = document.getElementById('monthSelect').value;
+            const weekVal = document.getElementById('weekSelect').value;
+            const machineVal = document.getElementById('machineSelect').value;
+            const speedVal = document.getElementById('speedSelect').value;
+
+            const startDate = startDateStr ? new Date(startDateStr) : new Date('2000-01-01');
+            const endDate = endDateStr ? new Date(endDateStr) : new Date('2100-01-01');
+            endDate.setHours(23, 59, 59, 999);
+
+            filteredData = allData.filter(row => {
+                const isWithinDateRange = row.dateObj >= startDate && row.dateObj <= endDate;
+                const isMatchingMonth = monthVal === 'all' || row.monthStr === monthVal;
+                const isMatchingWeek = weekVal === 'all' || row.weekStr === weekVal;
+                const isMatchingMachine = machineVal === 'all' || row.machine === machineVal;
+                
+                let isMatchingSpeed = true;
+                if (speedVal === 'gt100') isMatchingSpeed = row.speed > 100;
+                else if (speedVal === 'lte100') isMatchingSpeed = row.speed <= 100;
+
+                return isWithinDateRange && isMatchingMonth && isMatchingWeek && isMatchingMachine && isMatchingSpeed;
+            });
+
+            updateDashboard();
+        }
+
+        function resetFilters() {
+            if(allData.length > 0) {
+                document.getElementById('startDate').value = allData[0].dateStr;
+                document.getElementById('endDate').value = allData[allData.length - 1].dateStr;
+            } else {
+                document.getElementById('startDate').value = '';
+                document.getElementById('endDate').value = '';
+            }
+            document.getElementById('monthSelect').value = 'all';
+            document.getElementById('weekSelect').value = 'all';
+            document.getElementById('machineSelect').value = 'all';
+            document.getElementById('speedSelect').value = 'all';
+            applyFilters();
+        }
+
+        // --- 4. Dashboard Update & Chart Rendering ---
+        function updateDashboard() {
+            updateKPIs();
+            renderTrendChart();
+            renderSpeedTrendChart();
+            renderMachineChart();
+            renderReasonChart();
+            renderCustomerChart();
+            renderStationChart();
+            renderMCUnitChart();
+            renderSpeedChart();
+            renderTop10PDRTable();
+        }
+
+        function aggregateData(data, groupByKey, sumKey) {
+            const aggregated = data.reduce((acc, curr) => {
+                const key = curr[groupByKey];
+                if (!acc[key]) acc[key] = 0;
+                acc[key] += curr[sumKey];
+                return acc;
+            }, {});
+
+            return Object.keys(aggregated)
+                .map(key => ({ label: key, value: aggregated[key] }))
+                .sort((a, b) => b.value - a.value);
+        }
+
+        function updateKPIs() {
+            const totalWeight = filteredData.reduce((sum, row) => sum + row.netWeight, 0);
+            document.getElementById('kpiTotalWeight').innerText = formatNumber(totalWeight);
+            document.getElementById('kpiTotalRecords').innerText = filteredData.length.toLocaleString();
+
+            const machineAgg = aggregateData(filteredData, 'machine', 'netWeight');
+            document.getElementById('kpiTopMachine').innerText = machineAgg.length > 0 ? machineAgg[0].label : '-';
+        }
+
+        function createOrUpdateChart(chartId, type, labels, dataPoints, options) {
+            const ctx = document.getElementById(chartId).getContext('2d');
+            if (charts[chartId]) { charts[chartId].destroy(); }
+
+            // Config Tooltips
+            let tooltipConfig = {
+                callbacks: {
+                    label: function(context) {
+                        let label = context.dataset.label || '';
+                        if (label) { label += ': '; }
+                        if (context.parsed.y !== null && type !== 'pie' && type !== 'doughnut' && options.indexAxis !== 'y') {
+                            label += formatNumber(context.parsed.y);
+                        } else if (options.indexAxis === 'y') {
+                            label += formatNumber(context.parsed.x);
+                        } else {
+                            label += formatNumber(context.parsed);
+                        }
+                        return label;
+                    }
+                }
+            };
+            if (options.tooltipCallback) {
+                tooltipConfig.callbacks.label = options.tooltipCallback;
+            }
+
+            // Config DataLabels (Numbers on chart)
+            let datalabelsConfig = {
+                display: isShowDataLabels,
+                color: (type === 'doughnut' || type === 'pie') ? '#ffffff' : '#4b5563',
+                font: { weight: 'bold', size: 10 },
+                formatter: options.dataLabelFormatter || function(value) {
+                    if (value === 0) return '';
+                    return formatNumber(value);
+                }
+            };
+
+            if (type === 'bar') {
+                datalabelsConfig.anchor = 'end';
+                datalabelsConfig.align = options.indexAxis === 'y' ? 'right' : 'top';
+                datalabelsConfig.offset = 4;
+            } else if (type === 'line') {
+                datalabelsConfig.anchor = 'bottom';
+                datalabelsConfig.align = 'top';
+                datalabelsConfig.offset = 4;
+            }
+
+            let datasets = [{
+                label: options.datasetLabel || 'Net Weight',
+                data: dataPoints,
+                backgroundColor: options.bgColors || 'rgba(99, 102, 241, 0.7)',
+                borderColor: options.borderColors || 'rgba(79, 70, 229, 1)',
+                borderWidth: 1,
+                fill: options.fill || false,
+                tension: 0.3,
+                hoverOffset: 15,
+                hoverBorderWidth: 3,
+                hoverBorderColor: '#1f2937'
+            }];
+
+            // แทรกเส้นแนวโน้มหากมีการระบุข้อมูลมา
+            if (options.trendLineData) {
+                datasets.push({
+                    label: 'เส้นแนวโน้ม (Trend)',
+                    data: options.trendLineData,
+                    type: 'line',
+                    borderColor: '#ef4444', // เส้นประสีแดง
+                    borderWidth: 2,
+                    borderDash: [5, 5],
+                    fill: false,
+                    pointRadius: 0,
+                    datalabels: { display: false } // ปิดตัวเลขสำหรับเส้นแนวโน้ม
+                });
+            }
+
+            charts[chartId] = new Chart(ctx, {
+                type: type,
+                data: {
+                    labels: labels,
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: options.indexAxis || 'x',
+                    layout: {
+                        padding: { 
+                            top: isShowDataLabels && type !== 'doughnut' ? 20 : 0, 
+                            right: isShowDataLabels && options.indexAxis === 'y' ? 40 : 0 
+                        }
+                    },
+                    plugins: {
+                        legend: { display: options.showLegend !== false, position: options.legendPosition || 'top' },
+                        tooltip: tooltipConfig,
+                        datalabels: datalabelsConfig
+                    },
+                    ...options.extraOptions
+                }
+            });
+        }
+
+        function getColors(count) {
+            const colors = ['#6366f1', '#ec4899', '#14b8a6', '#f59e0b', '#8b5cf6', '#3b82f6', '#10b981', '#ef4444', '#f97316', '#06b6d4'];
+            let result = [];
+            for (let i = 0; i < count; i++) { result.push(colors[i % colors.length]); }
+            return result;
+        }
+
+        function renderTrendChart() {
+            const dateAgg = aggregateData(filteredData, 'dateStr', 'netWeight')
+                .sort((a, b) => new Date(a.label) - new Date(b.label)); 
+
+            const dataVals = dateAgg.map(d => d.value);
+            const trendVals = calculateTrendLine(dataVals);
+
+            createOrUpdateChart('trendChart', 'line', dateAgg.map(d => d.label), dataVals, {
+                datasetLabel: 'Net Weight',
+                fill: true,
+                bgColors: 'rgba(99, 102, 241, 0.2)',
+                borderColors: '#4f46e5',
+                showLegend: true, // เปิด Legend ให้เห็นเส้นแนวโน้ม
+                trendLineData: trendVals,
+                extraOptions: { scales: { y: { beginAtZero: true } } }
+            });
+        }
+
+        function renderSpeedTrendChart() {
+            // คำนวณความเร็วเฉลี่ยต่อวัน
+            const dailySpeed = {};
+            filteredData.forEach(row => {
+                if (!dailySpeed[row.dateStr]) {
+                    dailySpeed[row.dateStr] = { sumSpeed: 0, count: 0 };
+                }
+                dailySpeed[row.dateStr].sumSpeed += row.speed;
+                dailySpeed[row.dateStr].count += 1;
+            });
+
+            const dateAgg = Object.keys(dailySpeed).map(date => {
+                return {
+                    label: date,
+                    value: dailySpeed[date].sumSpeed / dailySpeed[date].count
+                };
+            }).sort((a, b) => new Date(a.label) - new Date(b.label));
+
+            const dataVals = dateAgg.map(d => d.value);
+            const trendVals = calculateTrendLine(dataVals);
+
+            createOrUpdateChart('speedTrendChart', 'line', dateAgg.map(d => d.label), dataVals, {
+                datasetLabel: 'AVG Speed (M/min)',
+                fill: true,
+                bgColors: 'rgba(16, 185, 129, 0.2)', // สีเขียว Emerald
+                borderColors: '#10b981',
+                showLegend: true, // เปิด Legend ให้เห็นเส้นแนวโน้ม
+                trendLineData: trendVals,
+                extraOptions: { scales: { y: { beginAtZero: true } } }
+            });
+        }
+
+        function renderMachineChart() {
+            const machineAgg = aggregateData(filteredData, 'machine', 'netWeight');
+            createOrUpdateChart('machineChart', 'doughnut', machineAgg.map(d => d.label), machineAgg.map(d => d.value), {
+                bgColors: getColors(machineAgg.length),
+                borderColors: '#ffffff',
+                showLegend: true,
+                legendPosition: 'right'
+            });
+        }
+
+        function renderReasonChart() {
+            const reasonAgg = aggregateData(filteredData, 'reason', 'netWeight').slice(0, 10);
+            createOrUpdateChart('reasonChart', 'bar', reasonAgg.map(d => d.label), reasonAgg.map(d => d.value), {
+                datasetLabel: 'Net Weight',
+                bgColors: '#ec4899',
+                borderColors: '#be185d',
+                showLegend: false,
+                indexAxis: 'y', 
+                extraOptions: { scales: { x: { beginAtZero: true } } }
+            });
+        }
+
+        function renderCustomerChart() {
+            const totalWeight = filteredData.reduce((sum, row) => sum + row.netWeight, 0);
+            const customerAgg = aggregateData(filteredData, 'customer', 'netWeight').slice(0, 15);
+            
+            // แปลงข้อมูลเป็น Percentage
+            const pctData = customerAgg.map(d => totalWeight > 0 ? (d.value / totalWeight) * 100 : 0);
+
+            createOrUpdateChart('customerChart', 'bar', customerAgg.map(d => d.label), pctData, {
+                datasetLabel: '% เปอร์เซ็นต์ของเสีย',
+                bgColors: '#14b8a6',
+                borderColors: '#0f766e',
+                showLegend: false,
+                dataLabelFormatter: function(value) {
+                    return value.toFixed(2) + '%';
+                },
+                tooltipCallback: function(context) {
+                    let val = context.raw;
+                    let actualWeight = customerAgg[context.dataIndex].value;
+                    return ` ${val.toFixed(2)}% (น้ำหนัก: ${formatNumber(actualWeight)})`;
+                },
+                extraOptions: { 
+                    scales: { 
+                        y: { 
+                            beginAtZero: true,
+                            ticks: { callback: function(value) { return value + '%'; } }
+                        } 
+                    } 
+                }
+            });
+        }
+
+        function renderStationChart() {
+            const stationAgg = aggregateData(filteredData, 'station', 'netWeight');
+            createOrUpdateChart('stationChart', 'bar', stationAgg.map(d => d.label), stationAgg.map(d => d.value), {
+                datasetLabel: 'Net Weight',
+                bgColors: '#8b5cf6',
+                borderColors: '#6d28d9',
+                showLegend: false,
+                indexAxis: 'y', 
+                extraOptions: { scales: { x: { beginAtZero: true } } }
+            });
+        }
+
+        function renderMCUnitChart() {
+            const mcUnitAgg = aggregateData(filteredData, 'mcUnit', 'netWeight').slice(0, 15); // แสดง 15 อันดับถ้าเยอะเกินไป
+            createOrUpdateChart('mcUnitChart', 'bar', mcUnitAgg.map(d => d.label), mcUnitAgg.map(d => d.value), {
+                datasetLabel: 'Net Weight',
+                bgColors: '#f59e0b',
+                borderColors: '#b45309',
+                showLegend: false,
+                extraOptions: { scales: { y: { beginAtZero: true } } }
+            });
+        }
+
+        function renderSpeedChart() {
+            let speedGt100 = 0;
+            let speedLte100 = 0;
+
+            filteredData.forEach(row => {
+                if (row.speed > 100) {
+                    speedGt100 += 1; // นับเป็นจำนวนรายการ (บวก 1)
+                } else {
+                    speedLte100 += 1; // นับเป็นจำนวนรายการ (บวก 1)
+                }
+            });
+
+            createOrUpdateChart('speedChart', 'doughnut', ['ความเร็ว > 100', 'ความเร็ว <= 100'], [speedGt100, speedLte100], {
+                datasetLabel: 'จำนวนรายการ',
+                bgColors: ['#10b981', '#f43f5e'], // สีเขียวสำหรับ >100, สีแดง/ชมพูสำหรับ <=100
+                borderColors: '#ffffff',
+                showLegend: true,
+                legendPosition: 'bottom',
+                dataLabelFormatter: function(value) {
+                    return value.toLocaleString('en-US');
+                },
+                tooltipCallback: function(context) {
+                    let val = context.raw;
+                    return ` ${val.toLocaleString('en-US')} รายการ`;
+                }
+            });
+        }
+
+        function renderTop10PDRTable() {
+            const tbody = document.getElementById('top10PDRBody');
+            tbody.innerHTML = '';
+            
+            const totalWeight = filteredData.reduce((sum, row) => sum + row.netWeight, 0);
+
+            // รวมกลุ่มตาม PDR และ Customer พร้อมเก็บน้ำหนักของแต่ละสาเหตุ
+            const aggregated = {};
+            filteredData.forEach(row => {
+                const key = row.pdr + '|' + row.customer;
+                if(!aggregated[key]) {
+                    aggregated[key] = { pdr: row.pdr, customer: row.customer, weight: 0, reasons: {} };
+                }
+                aggregated[key].weight += row.netWeight;
+                
+                if(!aggregated[key].reasons[row.reason]) {
+                    aggregated[key].reasons[row.reason] = 0;
+                }
+                aggregated[key].reasons[row.reason] += row.netWeight;
+            });
+            
+            // เรียงลำดับตามน้ำหนักมากที่สุด 10 อันดับ
+            const sorted = Object.values(aggregated).sort((a,b) => b.weight - a.weight).slice(0, 10);
+            
+            if(sorted.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-6 text-gray-500">ไม่มีข้อมูลในช่วงเวลาที่เลือก</td></tr>';
+                return;
+            }
+            
+            sorted.forEach((item, index) => {
+                const pct = totalWeight > 0 ? ((item.weight / totalWeight) * 100).toFixed(2) : '0.00';
+                
+                // หาสาเหตุที่มีน้ำหนักเสียมากที่สุด (สาเหตุหลัก) สำหรับ PDR นั้น
+                let mainReason = '-';
+                let maxReasonWeight = -1;
+                for (const [reason, weight] of Object.entries(item.reasons)) {
+                    if (weight > maxReasonWeight) {
+                        maxReasonWeight = weight;
+                        mainReason = reason;
+                    }
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = "border-b hover:bg-indigo-50 transition-colors";
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-center text-gray-600 font-medium">${index + 1}</td>
+                    <td class="py-3 px-4 font-semibold text-indigo-600">${item.pdr}</td>
+                    <td class="py-3 px-4 text-gray-800">${item.customer}</td>
+                    <td class="py-3 px-4 font-bold text-red-600">${mainReason}</td>
+                    <td class="py-3 px-4 text-right font-medium text-gray-700">${formatNumber(item.weight)}</td>
+                    <td class="py-3 px-4 text-right font-bold text-red-500 bg-red-50/50">${pct}%</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // --- 5. Capture Dashboard ---
+        function captureDashboard() {
+            const dashboardEl = document.getElementById('dashboardContent');
+            const btn = document.getElementById('navCaptureBtn');
+            const originalText = btn.innerHTML;
+            
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> กำลังแคป...';
+            btn.disabled = true;
+
+            html2canvas(dashboardEl, {
+                scale: 2, 
+                backgroundColor: '#f3f4f6', 
+                useCORS: true
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `Waste-Dashboard-${new Date().getTime()}.png`; 
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }).catch(err => {
+                console.error("Error capturing dashboard:", err);
+                alert("เกิดข้อผิดพลาดในการแคปหน้าจอ");
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            });
+        }
+
+    </script>
+</body>
+</html>
